@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# usage: watch-deploy [rev]   (default: HEAD)
+set -euo pipefail
+
+SRC=fischman/SpitSpot
+DST=spotspit/spotspit.github.io
+SHA=$(git rev-parse "${1:-HEAD}")
+
+# poll up to ~2 min for a run to appear
+find_run() {  # repo, jq filter, extra gh args...
+  local repo=$1 filter=$2 out; shift 2
+  for _ in {1..40}; do
+    out=$(gh run list -R "$repo" "$@" --json databaseId,createdAt -q "$filter")
+    [[ -n $out ]] && { echo "$out"; return; }
+    sleep 3
+  done
+  echo "❌ no run found in $repo" >&2
+  return 1
+}
+
+watch() {  # repo, run id
+  echo "⏳ $1 run $2"
+  if gh run watch "$2" -R "$1" --exit-status --compact; then
+    echo "✅ $1 succeeded"
+  else
+    echo "❌ $1 failed" >&2
+    gh run view "$2" -R "$1" --log-failed
+    exit 1
+  fi
+}
+
+git log -1 --format='%h %s' "$SHA"
+
+id=$(find_run "$SRC" '.[0].databaseId // empty' --commit "$SHA")
+since=$(gh run view "$id" -R "$SRC" --json createdAt -q .createdAt)
+watch "$SRC" "$id"
+
+id=$(find_run "$DST" \
+  "map(select(.createdAt >= \"$since\")) | sort_by(.createdAt) | .[0].databaseId // empty" \
+  --limit 20)
+watch "$DST" "$id"
