@@ -1,12 +1,12 @@
 # pages-org
 
 Hacky workaround to the problem of every webapp owned by a single user
-sharing the same domain <user>.github.io, and thus the same
+sharing the same domain `<user>.github.io`, and thus the same
 localStorage, IndexedDB, cookies, etc.
 
-Publishes a github.com/<user>/<repo> webapp to <repo>.github.io
-courtesy of a special-purpose GitHub organization named <repo> and a
-repo under it named <repo>/<repo>.github.io
+Publishes a `github.com/<user>/<repo>` webapp to `<repo>.github.io`
+courtesy of a special-purpose GitHub organization named `<repo>` and a
+repo under it named `<repo>/<repo>.github.io`.
 
 ## Requirements
 
